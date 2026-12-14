@@ -49,7 +49,7 @@ class ProtBoltzCofolding(ProtCofoldingBase):
     Boltz-2 is the only cofolding backend that predicts binding affinity, which is what
     makes it usable for ranking a library rather than only for posing a known binder.
     %s
-    Boltz-2 adds two columns of its own:
+    Boltz-2 adds two columns of its own, unless the affinity prediction is turned off:
 
     - *_boltzAffinity*: predicted log10(IC50) in uM, lower binds stronger. The affinity
       model takes the top-ranked pose, crops the pocket around the ligand, re-samples it
@@ -108,10 +108,18 @@ class ProtBoltzCofolding(ProtCofoldingBase):
         form.addParam('maxParallelSamples', params.IntParam, default=5, expertLevel=params.LEVEL_ADVANCED,
                       label='Max parallel samples: ',
                       help='Samples predicted at once. Lower it to reduce GPU memory use.')
-        form.addParam('affinityMWcorr', params.BooleanParam, default=False,
+        form.addParam('predAffinity', params.BooleanParam, default=True,
+                      label='Predict binding affinity: ',
+                      help='Run Boltz-2\'s affinity module on the top-ranked pose of each ligand, '
+                           'adding the affinity and binding probability columns. It is a second '
+                           'model with its own sampling, so it costs time on top of the poses: '
+                           'turn it off when only the poses are wanted. Affinity is only supported '
+                           'for ligands up to 128 heavy atoms.')
+        form.addParam('affinityMWcorr', params.BooleanParam, default=False, condition='predAffinity',
                       label="Molecular weight correction: ", expertLevel=params.LEVEL_ADVANCED,
                       help='Apply the molecular weight correction to the affinity prediction.')
-        form.addParam('diffusionSamplesAff', params.IntParam, default=5, expertLevel=params.LEVEL_ADVANCED,
+        form.addParam('diffusionSamplesAff', params.IntParam, default=5, condition='predAffinity',
+                      expertLevel=params.LEVEL_ADVANCED,
                       label='Diffusion samples for affinity: ',
                       help='The affinity is predicted by a separate Boltz-2 affinity model. It '
                            'takes the top-ranked pose, crops it to the pocket around the ligand '
@@ -120,7 +128,8 @@ class ProtBoltzCofolding(ProtCofoldingBase):
                            'best ipTM is used to predict the affinity; the samples are not written '
                            'out. One affinity value per ligand, whatever the number of output '
                            'poses. More samples cost time linearly (they run one by one).')
-        form.addParam('samplingStepsAff', params.IntParam, default=200, expertLevel=params.LEVEL_ADVANCED,
+        form.addParam('samplingStepsAff', params.IntParam, default=200, condition='predAffinity',
+                      expertLevel=params.LEVEL_ADVANCED,
                       label='Sampling steps for affinity: ',
                       help='Denoising steps the affinity model uses for each of its own samples '
                            '(see "Diffusion samples for affinity"). Lowering it speeds up the '
@@ -134,8 +143,9 @@ class ProtBoltzCofolding(ProtCofoldingBase):
                                  'msa': msa.get(seq, {}).get('msa', 'empty')}}
                     for seq, ids in self.getChainsBySequence(rec).items()]
         job = {'version': 1,
-               'sequences': proteins + [{'ligand': {'id': rec['ligandChain'], 'smiles': smiles}}],
-               'properties': [{'affinity': {'binder': rec['ligandChain']}}]}
+               'sequences': proteins + [{'ligand': {'id': rec['ligandChain'], 'smiles': smiles}}]}
+        if self.predAffinity.get():
+            job['properties'] = [{'affinity': {'binder': rec['ligandChain']}}]
         # Boltz reads the file with a YAML parser, and JSON is valid YAML: writing it this
         # way needs no yaml module, which scipion3 does not ship.
         with open(os.path.join(self.getInputsDir(), f'{ligId}.yaml'), 'w') as f:
@@ -154,13 +164,14 @@ class ProtBoltzCofolding(ProtCofoldingBase):
                 f'--step_scale {self.stepScale.get()}',
                 f'--seed {self.seed.get()}',
                 f'--max_msa_seqs {self.maxMsaSeqs.get()}',
-                f'--diffusion_samples_affinity {self.diffusionSamplesAff.get()}',
-                f'--sampling_steps_affinity {self.samplingStepsAff.get()}',
                 f'--num_workers {self.numberOfThreads.get()}']
         if self.infPot.get():
             args.append('--use_potentials')
-        if self.affinityMWcorr.get():
-            args.append('--affinity_mw_correction')
+        if self.predAffinity.get():
+            args += [f'--diffusion_samples_affinity {self.diffusionSamplesAff.get()}',
+                     f'--sampling_steps_affinity {self.samplingStepsAff.get()}']
+            if self.affinityMWcorr.get():
+                args.append('--affinity_mw_correction')
         args.append(f'--accelerator gpu --devices {len(gpus)}' if gpus else '--accelerator cpu')
 
         Plugin.runCondaCommand(self, ' '.join(args), BOLTZ_DIC, 'boltz predict',
