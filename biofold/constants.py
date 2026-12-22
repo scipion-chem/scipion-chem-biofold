@@ -29,8 +29,7 @@ BOLTZ_DIC = {'name': 'boltz', 'version': '2.2.1', 'home': 'BOLTZ_HOME'}
 CHAI_DIC = {'name': 'chai', 'version': '0.6.1', 'home': 'CHAI_HOME'}
 INTELLIFOLD_DIC = {'name': 'intellifold', 'version': '2.0.2', 'home': 'INTELLIFOLD_HOME'}
 PROTENIX_DIC = {'name': 'protenix', 'version': '2.0.0', 'home': 'PROTENIX_HOME'}
-# OpenFold3 run with the OpenBind weights; installed outside this plugin
-OPENBIND_DIC = {'name': 'openbind', 'version': '0', 'home': 'OPENBIND_HOME'}
+OPENFOLD3_DIC = {'name': 'openfold3', 'version': '0.5.1', 'home': 'OPENFOLD3_HOME'}
 # AlphaFold 3 run from a source checkout (home holds run_alphafold.py); installed outside this plugin
 # 'env' is the conda environment's exact name: pwchem's helpers would call it name-version, so
 # this entry is never passed to them (the protocol activates the environment itself)

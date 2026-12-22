@@ -320,8 +320,8 @@ def chaiModels(predDir, ligId, rec):
                 'plddt': None}
 
 
-def openbindModels(predDir, ligId, rec):
-    """OpenBind (OpenFold3): <ligId>/seed_<s>/<ligId>_seed_<s>_sample_<k>_model.cif, with
+def openfold3Models(predDir, ligId, rec):
+    """OpenFold3: <ligId>/seed_<s>/<ligId>_seed_<s>_sample_<k>_model.cif, with
     an aggregated confidence json beside each one"""
     def order(path):
         fields = path.stem.split('_')
@@ -367,7 +367,7 @@ def alphafold3Models(predDir, ligId, rec):
 
 
 BACKENDS = {'boltz': boltzModels, 'chai': chaiModels, 'protenix': protenixModels,
-            'intellifold': intellifoldModels, 'openbind': openbindModels,
+            'intellifold': intellifoldModels, 'openfold3': openfold3Models,
             'alphafold3': alphafold3Models}
 
 

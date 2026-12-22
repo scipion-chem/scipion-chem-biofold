@@ -31,16 +31,16 @@ import pyworkflow.protocol.params as params
 
 from pwchem import Plugin
 
-from biofold.constants import OPENBIND_DIC
+from biofold.constants import OPENFOLD3_DIC
 from .protocol_cofolding_base import COFOLD_ATTRS_HELP, ProtCofoldingBase
 
 
-class ProtOpenBindCofolding(ProtCofoldingBase):
+class ProtOpenFold3Cofolding(ProtCofoldingBase):
     # assigned, not a bare literal: a """...""" % VAR expression is not a docstring
-    __doc__ = """Cofold a receptor with each ligand of a set using OpenBind, as a docking protocol.
+    __doc__ = """Cofold a receptor with each ligand of a set using OpenFold3, as a docking protocol.
 
-    OpenBind is the OpenFold3 model run with the OpenBind weights, through its
-    `run_openfold predict` command.
+    Predictions are made through OpenFold3's `run_openfold predict` command, with the
+    OpenBind checkpoint (of3-ob-...pt) its setup downloads by default.
 
     Every ligand is predicted in complex with the receptor chains. The receptor MSA is
     computed only once and shared by all ligand queries, and all queries run in a single
@@ -50,22 +50,19 @@ class ProtOpenBindCofolding(ProtCofoldingBase):
     share its frame. Every output pose carries its own predicted receptor as proteinFile,
     and the set keeps the input receptor.
 
-    OpenBind does not predict binding affinity, so this protocol gives poses and
+    OpenFold3 does not predict binding affinity, so this protocol gives poses and
     confidence scores only. For ranking a library by predicted potency use the Boltz-2
-    cofolding protocol, which has an affinity model; OpenBind is best used alongside it,
+    cofolding protocol, which has an affinity model; OpenFold3 is best used alongside it,
     with the docking consensus protocol, to see which poses two methods agree on.
     %s
     Templates are turned off, so a run depends only on the sequences, the ligand and the
     MSA.
 
-    This protocol does not install OpenBind. Point OPENBIND_HOME at an existing install
-    and keep its conda environment named as the plugin expects (openbind-0).
-
     Reference: AlQuraishi Laboratory, OpenFold3 (https://github.com/aqlaboratory/openfold3)
     """ % COFOLD_ATTRS_HELP
-    _label = 'openbind cofolding'
+    _label = 'openfold3 cofolding'
 
-    BACKEND, MOL_CLASS = 'openbind', 'OpenBind'
+    BACKEND, MOL_CLASS = 'openfold3', 'OpenFold3'
     # The MSA client is a command of its own (run_openfold align-msa-server), not a python
     # API, so the shared cofoldMsa.py script is not used: see runPrepare below.
     MSA_ENV = None
@@ -83,7 +80,8 @@ class ProtOpenBindCofolding(ProtCofoldingBase):
         form.addParam('ckptFile', params.StringParam, default='', expertLevel=params.LEVEL_ADVANCED,
                       label='Checkpoint file: ',
                       help='Model weights (--inference-ckpt-path). Leave empty to use the only '
-                           '.pt file found in OPENBIND_HOME.')
+                           '.pt file found in OPENFOLD3_HOME, which is the OpenBind '
+                           'checkpoint the installation downloads.')
 
     # --------------------------- STEPS functions ------------------------------
     def runPrepare(self):
@@ -131,7 +129,7 @@ class ProtOpenBindCofolding(ProtCofoldingBase):
 
         args = f'--query-json "{recQuery}" --output-dir "{msaDir}" ' \
                f'--msa-computation-settings-yaml "{settings}"'
-        Plugin.runCondaCommand(self, args, OPENBIND_DIC,
+        Plugin.runCondaCommand(self, args, OPENFOLD3_DIC,
                                f'{self.getCacheExport()}run_openfold align-msa-server')
 
         # The command writes back the same query with the alignment paths filled in
@@ -154,7 +152,7 @@ class ProtOpenBindCofolding(ProtCofoldingBase):
                 '--use-templates False',
                 f'--runner-yaml "{self.writeRunnerYaml(gpus)}"']
 
-        Plugin.runCondaCommand(self, ' '.join(args), OPENBIND_DIC,
+        Plugin.runCondaCommand(self, ' '.join(args), OPENFOLD3_DIC,
                                f'{self.getCacheExport()}run_openfold predict',
                                gpuIdx=','.join(gpus) if gpus else None)
 
@@ -165,7 +163,7 @@ class ProtOpenBindCofolding(ProtCofoldingBase):
 
         Through env, not export: runCondaCommand puts CUDA_VISIBLE_DEVICES in front of the
         program, and a variable assignment before "export" never reaches what runs after it."""
-        home = Plugin.getVar(OPENBIND_DIC['home'])
+        home = Plugin.getVar(OPENFOLD3_DIC['home'])
         return f'env OPENFOLD_CACHE="{home}" ' if home else ''
 
     def writeRunnerYaml(self, gpus):
@@ -197,24 +195,24 @@ class ProtOpenBindCofolding(ProtCofoldingBase):
         return [int(s) for s in self.seeds.get().split(',') if s.strip()]
 
     def getCheckpoint(self):
-        """The weights to predict with: the given file, or the only .pt in OPENBIND_HOME"""
+        """The weights to predict with: the given file, or the only .pt in OPENFOLD3_HOME"""
         ckpt = (self.ckptFile.get() or '').strip()
         if ckpt:
             return os.path.abspath(ckpt)
-        home = Plugin.getVar(OPENBIND_DIC['home'])
+        home = Plugin.getVar(OPENFOLD3_DIC['home'])
         found = sorted(glob.glob(os.path.join(home, '*.pt'))) if home else []
         return found[0] if len(found) == 1 else ''
 
     def getPredictionsDir(self):
         """OpenFold3 writes <this>/<query name>/seed_<s>/, one query per ligand"""
-        return os.path.join(self.getWorkDir(), 'openbind_results')
+        return os.path.join(self.getWorkDir(), 'openfold3_results')
 
     # --------------------------- INFO functions -----------------------------------
     def _validate(self):
         errors = super()._validate()
         if not self.getCheckpoint():
             errors.append('No model weights found: set "Checkpoint file", or leave exactly one '
-                          '.pt file in OPENBIND_HOME.')
+                          '.pt file in OPENFOLD3_HOME.')
         try:
             self.getSeeds()
         except ValueError:
@@ -222,4 +220,4 @@ class ProtOpenBindCofolding(ProtCofoldingBase):
         return errors
 
     def _methods(self):
-        return ['Protein-ligand complexes were cofolded with OpenBind (OpenFold3).']
+        return ['Protein-ligand complexes were cofolded with OpenFold3 (AlQuraishi Laboratory).']
