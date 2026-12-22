@@ -14,4 +14,3 @@ from .protocol_intellifold_cofolding import ProtIntelliFoldCofolding
 from .protocol_protenix_cofolding import ProtProtenixCofolding
 from .protocol_chai_cofolding import ProtChaiCofolding
 from .protocol_openfold3_cofolding import ProtOpenFold3Cofolding
-from .protocol_alphafold3_cofolding import ProtAlphaFold3Cofolding

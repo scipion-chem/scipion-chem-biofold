@@ -52,8 +52,6 @@ class Plugin(pwchemPlugin):
         cls._defineEmVar(INTELLIFOLD_DIC['home'], cls.getEnvName(INTELLIFOLD_DIC))
         cls._defineEmVar(PROTENIX_DIC['home'], cls.getEnvName(PROTENIX_DIC))
         cls._defineEmVar(OPENFOLD3_DIC['home'], cls.getEnvName(OPENFOLD3_DIC))
-        # Same for AlphaFold 3: point ALPHAFOLD3_HOME at the checkout that holds run_alphafold.py
-        cls._defineEmVar(ALPHAFOLD3_DIC['home'], ALPHAFOLD3_DIC['name'])
 
     @classmethod
     def addBoltzPackage(cls, env, default=True):

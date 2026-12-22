@@ -31,7 +31,7 @@ import os
 from biofold.protocols import (ProtChai, ProtBoltz, ProtIntelliFold, ProtProtenix,
                                ProtBoltzCofolding, ProtIntelliFoldCofolding,
                                ProtProtenixCofolding, ProtChaiCofolding,
-                               ProtOpenFold3Cofolding, ProtAlphaFold3Cofolding)
+                               ProtOpenFold3Cofolding)
 from pyworkflow.tests import BaseTest, setupTestProject, DataSet
 from pwem.protocols import ProtImportPdb
 from pwchem.protocols import ProtChemImportSmallMolecules
@@ -240,14 +240,6 @@ class TestChaiCofolding(TestCofoldingBase):
 
 class TestOpenFold3Cofolding(TestCofoldingBase):
     protClass = ProtOpenFold3Cofolding
-    protKwargs = dict(diffusionSamples=2)
-
-    def test(self):
-        self._checkCofolding()
-
-
-class TestAlphaFold3Cofolding(TestCofoldingBase):
-    protClass = ProtAlphaFold3Cofolding
     protKwargs = dict(diffusionSamples=2)
 
     def test(self):
