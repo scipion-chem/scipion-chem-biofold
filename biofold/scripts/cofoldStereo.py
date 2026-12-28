@@ -60,10 +60,19 @@ def poseStereoOK(poseFile, smiles):
     return bool(verdict), None
 
 
+def inDir(directory, name):
+    """<directory>/<name>, refusing a name that resolves outside the directory given"""
+    base = Path(directory).resolve()
+    path = (base / name).resolve()
+    if path.parent != base:
+        raise ValueError(f'{name} resolves outside {base}')
+    return path
+
+
 def gate(workDir, outDir):
-    workDir, outDir = Path(workDir), Path(outDir)
-    rec = json.load(open(workDir / 'receptor.json'))
-    results = json.load(open(outDir / 'results.json'))
+    stereoFile = inDir(outDir, 'stereo.json')
+    rec = json.load(open(inDir(workDir, 'receptor.json')))
+    results = json.load(open(inDir(outDir, 'results.json')))
 
     verdicts, failed, open_, unchecked = {}, [], set(), []
     for res in results:
@@ -76,7 +85,7 @@ def gate(workDir, outDir):
         elif stereoOK is None:
             unchecked.append(f"{res['id']} pose {res['poseId']}: {note}")
 
-    with open(outDir / 'stereo.json', 'w') as f:
+    with open(stereoFile, 'w') as f:
         json.dump(verdicts, f, indent=1)
 
     checked = sum(1 for v in verdicts.values() if v['stereoOK'] is not None)
