@@ -1,0 +1,12 @@
+# Scipion decides what to look for in site-packages after installing a plugin by whether
+# this file exists: plugin_funcs.py globs for "scipion_chem_biofold*" when it does and for
+# "scipion-chem-biofold*" when it does not. Modern pip always writes the underscored
+# scipion_chem_biofold-*.dist-info for `pip install -e .` (the PEP 660 path), so without
+# this file the install succeeds and Scipion then fails to find it. Only the very old
+# `setup.py develop` wrote the dashed scipion-chem-biofold.egg-link it was expecting.
+#
+# The metadata stays in setup.py.
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"

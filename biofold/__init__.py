@@ -28,6 +28,7 @@ from scipion.install.funcs import InstallHelper
 
 from pwchem import Plugin as pwchemPlugin
 from .constants import *
+import json
 import os
 
 _references = ['']
@@ -40,6 +41,7 @@ class Plugin(pwchemPlugin):
         cls.addChaiPackage(env)
         cls.addIntelliFoldPackage(env)
         cls.addProtenixPackage(env)
+        cls.addOpenFold3Package(env)
 
     @classmethod
     def _defineVariables(cls):
@@ -49,6 +51,7 @@ class Plugin(pwchemPlugin):
         cls._defineEmVar(CHAI_DIC['home'], cls.getEnvName(CHAI_DIC))
         cls._defineEmVar(INTELLIFOLD_DIC['home'], cls.getEnvName(INTELLIFOLD_DIC))
         cls._defineEmVar(PROTENIX_DIC['home'], cls.getEnvName(PROTENIX_DIC))
+        cls._defineEmVar(OPENFOLD3_DIC['home'], cls.getEnvName(OPENFOLD3_DIC))
 
     @classmethod
     def addBoltzPackage(cls, env, default=True):
@@ -166,5 +169,41 @@ class Plugin(pwchemPlugin):
         )
 
 
+    @classmethod
+    def addOpenFold3Package(cls, env, default=True):
+        installer = InstallHelper(
+            OPENFOLD3_DIC['name'],
+            packageHome=cls.getVar(OPENFOLD3_DIC['home']),
+            packageVersion=OPENFOLD3_DIC['version']
+        )
 
+        pkgHome = cls.getVar(OPENFOLD3_DIC['home'])
+        setupConfig = os.path.join(pkgHome, 'setup_config.json')
+        config = json.dumps({'openfold_cache': pkgHome,
+                             'param_directory': pkgHome,
+                             'selected_parameters': 'default',
+                             'force_download_parameters': False,
+                             'run_integration_tests': False,
+                             'update_biotite_ccd': True})
 
+        installer.getCondaEnvCommand(
+            OPENFOLD3_DIC['name'],
+            binaryVersion=OPENFOLD3_DIC['version'],
+            pythonVersion='3.13'
+        ).addCommand(
+            f"{cls.getEnvActivationCommand(OPENFOLD3_DIC)} && "
+            f"pip install openfold3=={OPENFOLD3_DIC['version']}",
+            f"{OPENFOLD3_DIC['name']}_installed"
+        ).addCommand(
+            f"{cls.getEnvActivationCommand(OPENFOLD3_DIC)} && "
+            f"echo '{config}' > {setupConfig} && "
+            # ~2.3 GB of weights
+            f"setup_openfold --non-interactive --config {setupConfig}",
+            f"{OPENFOLD3_DIC['name']}_params_downloaded"
+        )
+
+        installer.addPackage(
+            env,
+            dependencies=['conda', 'pip'],
+            default=default
+        )

@@ -1,16 +1,22 @@
 {
-	"datasets": ["model_building_tutorial"],
-	"skippable": {
-		"gpu": [
-			"test_biofold.TestBoltz",
-			"test_biofold.TestChai",
-			"test_biofold.TestProtenix"
-		],
-		"dependencies": [
-
-		],
-		"others": [
-
-		]
-	}
+    "datasets": [
+        "model_building_tutorial",
+        "smallMolecules"
+    ],
+    "skippable": {
+        "gpu": [
+            "test_biofold.TestBoltz",
+            "test_biofold.TestChai",
+            "test_biofold.TestProtenix",
+            "test_biofold.TestIntelliFold",
+            "test_biofold.TestOpenFold3",
+            "test_biofold.TestBoltzCofolding",
+            "test_biofold.TestIntelliFoldCofolding",
+            "test_biofold.TestProtenixCofolding",
+            "test_biofold.TestChaiCofolding",
+            "test_biofold.TestOpenFold3Cofolding"
+        ],
+        "dependencies": [],
+        "others": []
+    }
 }
