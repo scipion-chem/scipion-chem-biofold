@@ -295,13 +295,13 @@ class ProtCofoldingBase(EMProtocol):
         with open(os.path.join(self.getOutputDir(), 'results.json')) as f:
             results = json.load(f)
         if not results:
-            raise Exception(f'{self.MOL_CLASS} produced no prediction. Check the run log '
+            raise RuntimeError(f'{self.MOL_CLASS} produced no prediction. Check the run log '
                             f'(e.g. GPU out of memory, unreadable ligands).')
 
         verdicts = self.getStereoVerdicts()
         kept = [r for r in results if verdicts.get(r['poseFile'], True) is not False]
         if not kept:
-            raise Exception(f'Every pose has the wrong stereochemistry, so {self.MOL_CLASS} '
+            raise RuntimeError(f'Every pose has the wrong stereochemistry, so {self.MOL_CLASS} '
                             f'produced no output.')
         dropped = len(results) - len(kept)
         if dropped:

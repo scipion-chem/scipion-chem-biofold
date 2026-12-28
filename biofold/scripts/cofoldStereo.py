@@ -74,14 +74,14 @@ def gate(workDir, outDir):
     rec = json.load(open(inDir(workDir, 'receptor.json')))
     results = json.load(open(inDir(outDir, 'results.json')))
 
-    verdicts, failed, open_, unchecked = {}, [], set(), []
+    verdicts, failed, openRefs, unchecked = {}, [], set(), []
     for res in results:
         stereoOK, note = poseStereoOK(res['poseFile'], rec['ligands'][res['id']])
         verdicts[res['poseFile']] = {'stereoOK': stereoOK, 'note': note}
         if stereoOK is False:
             failed.append(f"{res['id']} pose {res['poseId']}")
         elif note == NOT_SPECIFIED:
-            open_.add(res['id'])
+            openRefs.add(res['id'])
         elif stereoOK is None:
             unchecked.append(f"{res['id']} pose {res['poseId']}: {note}")
 
@@ -93,9 +93,9 @@ def gate(workDir, outDir):
           f'stereochemistry ({len(results)} poses in all)')
     if failed:
         print(f'Wrong stereochemistry ({len(failed)}): {", ".join(failed)}')
-    if open_:
+    if openRefs:
         print(f'Not checked, {NOT_SPECIFIED}, so any pose is acceptable: '
-              f'{", ".join(sorted(open_))}')
+              f'{", ".join(sorted(openRefs))}')
     for line in unchecked:
         print(f'Warning: could not check {line}')
 

@@ -123,11 +123,9 @@ class ProtChaiCofolding(ProtCofoldingBase):
             if gpus:
                 args.append('--device cuda:0')
 
-            if not self.useMsaServer.get():
-                pass
-            elif os.path.isdir(msaDir):
+            if self.useMsaServer.get() and os.path.isdir(msaDir):
                 args.append(f'--msa-directory "{msaDir}"')
-            else:
+            elif self.useMsaServer.get():
                 args.append('--use-msa-server')
                 args.append(f'--msa-server-url {self.msaServerUrl.get()}')
 

@@ -34,6 +34,20 @@ from rdkit.Geometry import Point3D
 RDLogger.DisableLog('rdApp.*')
 
 # --------------------------------------------------------------------------- receptor
+def chainSequence(ch):
+    """(sequence, CA coordinates) of one chain, over its amino acids carrying a CA, so
+    the two stay index-aligned"""
+    seq, ca = '', []
+    for res in ch.first_conformer():
+        info = gemmi.find_tabulated_residue(res.name)
+        code = info.one_letter_code.upper() if info and info.is_amino_acid() else ''
+        atom = res.find_atom('CA', '*')
+        if code.isalpha() and atom:
+            seq += code
+            ca.append([atom.pos.x, atom.pos.y, atom.pos.z])
+    return seq, ca
+
+
 def readReceptorChains(recFile, chains):
     """[{id, seq, ca}] for every protein chain (or only `chains`) of the receptor.
     Only residues with a CA are kept, so seq and ca stay index-aligned."""
@@ -42,14 +56,7 @@ def readReceptorChains(recFile, chains):
     for ch in st[0]:
         if chains and ch.name not in chains:
             continue
-        seq, ca = '', []
-        for res in ch.first_conformer():
-            info = gemmi.find_tabulated_residue(res.name)
-            code = info.one_letter_code.upper() if info and info.is_amino_acid() else ''
-            atom = res.find_atom('CA', '*')
-            if code.isalpha() and atom:
-                seq += code
-                ca.append([atom.pos.x, atom.pos.y, atom.pos.z])
+        seq, ca = chainSequence(ch)
         if seq:
             out.append({'id': ch.name, 'seq': seq, 'ca': ca})
     return out
@@ -311,7 +318,7 @@ def chaiModels(predDir, ligId, rec):
             scores = dict(np.load(scoreFile)) if scoreFile.exists() else {}
             # chai indexes its per-chain matrices by chain order, receptor chains first
             pairs = scores.get('per_chain_pair_iptm')
-            pairDic = {i: {j: v for j, v in enumerate(row)}
+            pairDic = {i: dict(enumerate(row))
                        for i, row in enumerate(np.atleast_2d(np.squeeze(pairs)))} if pairs is not None else {}
             yield cif, {
                 'confidence': float(np.squeeze(scores['aggregate_score'])) if 'aggregate_score' in scores else None,
@@ -348,6 +355,48 @@ BACKENDS = {'boltz': boltzModels, 'chai': chaiModels, 'protenix': protenixModels
 
 
 # --------------------------------------------------------------------- extraction
+def ligandMol(smiles, ligChain, cif):
+    """The input molecule carrying the predicted pose, or None when it cannot be rebuilt"""
+    try:
+        return rebuildLigand(smiles, ligChain)
+    except Exception as e:
+        print(f'Warning: could not rebuild the ligand of {cif.name} ({e}); pose skipped')
+        return None
+
+
+def poseFrame(model, protIds, refCA, cif):
+    """(reference CAs, CA RMSD) after moving the model onto the reference frame. The first
+    pose of a sequence-input run defines that frame. The RMSD is None, and the pose to be
+    skipped, when the predicted chains do not match the receptor."""
+    predCA = chainCAs(model, protIds)
+    if refCA is None:
+        refCA = predCA
+    if len(predCA) != len(refCA):
+        print(f'Warning: {cif.name} has {len(predCA)} CA against {len(refCA)} in the '
+              f'receptor; pose skipped')
+        return refCA, None
+    return refCA, superpose(model, predCA, refCA)
+
+
+def fillPLDDT(scores, ligChain, model):
+    """The pLDDTs the backend did not report of its own, read from the B-factors"""
+    if scores.get('ligPLDDT') is None:
+        scores['ligPLDDT'] = ligandPLDDT(ligChain)
+    if scores.get('plddt') is None:
+        scores['plddt'] = complexPLDDT(model)
+
+
+def writeReceptor(st, model, ligChainId, outDir, name, seqInput):
+    """The pose's own predicted receptor. With sequence input the first one written also
+    becomes the reference the set keeps, since there is no input structure to keep."""
+    model.remove_chain(ligChainId)
+    recFile = outDir / f'{name}_receptor.pdb'
+    st.write_pdb(str(recFile))
+    if seqInput and not (outDir / 'reference_receptor.pdb').exists():
+        shutil.copy(recFile, outDir / 'reference_receptor.pdb')
+    return recFile
+
+
 def extract(backend, workDir, predDir, outDir):
     workDir, predDir, outDir = Path(workDir), Path(predDir), Path(outDir)
     outDir.mkdir(parents=True, exist_ok=True)
@@ -367,36 +416,22 @@ def extract(backend, workDir, predDir, outDir):
             st = gemmi.read_structure(str(cif))
             st.setup_entities()
             model = st[0]
-            predCA = chainCAs(model, protIds)
-            if refCA is None:
-                refCA = predCA
-            if len(predCA) != len(refCA):
-                print(f'Warning: {cif.name} has {len(predCA)} CA against {len(refCA)} in the '
-                      f'receptor; pose skipped')
+            refCA, rmsd = poseFrame(model, protIds, refCA, cif)
+            if rmsd is None:
                 continue
-            rmsd = superpose(model, predCA, refCA)
 
             ligChain = model[ligChainId]
-            try:
-                mol = rebuildLigand(smiles, ligChain)
-            except Exception as e:
-                print(f'Warning: could not rebuild the ligand of {cif.name} ({e}); pose skipped')
+            mol = ligandMol(smiles, ligChain, cif)
+            if mol is None:
                 continue
             mol.SetProp('_Name', ligId)
             poseFile = outDir / f'{ligId}_{poseId}.sdf'
             with Chem.SDWriter(str(poseFile)) as w:
                 w.write(mol)
 
-            # Taken from the backend's own summary when found  otherwise from the B-factors
-            if scores.get('ligPLDDT') is None:
-                scores['ligPLDDT'] = ligandPLDDT(ligChain)
-            if scores.get('plddt') is None:
-                scores['plddt'] = complexPLDDT(model)
-            model.remove_chain(ligChainId)
-            recFile = outDir / f'{ligId}_{poseId}_receptor.pdb'
-            st.write_pdb(str(recFile))
-            if seqInput and not (outDir / 'reference_receptor.pdb').exists():
-                shutil.copy(recFile, outDir / 'reference_receptor.pdb')
+            fillPLDDT(scores, ligChain, model)
+            recFile = writeReceptor(st, model, ligChainId, outDir,
+                                    f'{ligId}_{poseId}', seqInput)
 
             scores.update(id=ligId, poseId=poseId, receptorRMSD=rmsd,
                           poseFile=str(poseFile.resolve()), receptorFile=str(recFile.resolve()))

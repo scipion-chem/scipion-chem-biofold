@@ -43,7 +43,7 @@ def intellifold(workDir, rec, server):
 
     names = {seq: f'receptor_{i}' for i, seq in enumerate(uniqueSequences(rec))}
     compute_msa(data={name: seq for seq, name in names.items()},
-                generate_template={name: False for name in names.values()},
+                generate_template=dict.fromkeys(names.values(), False),
                 target_id='receptor', msa_dir=workDir / 'msa', msa_server_url=server,
                 msa_pairing_strategy='greedy')
     return {seq: {'msa': str((workDir / 'msa' / f'{name}.csv').resolve())}

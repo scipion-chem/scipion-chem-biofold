@@ -395,7 +395,7 @@ class ProtOpenFold3(EMProtocol):
 
         models = glob.glob(os.path.join(self.getResultsDir(), '*', 'seed_*', '*_model.cif'))
         if not models:
-            raise Exception(f'No predicted structure found in {self.getResultsDir()}')
+            raise FileNotFoundError(f'No predicted structure found in {self.getResultsDir()}')
         return sorted(models, key=order)
 
     def getSeeds(self):
@@ -443,9 +443,9 @@ class ProtOpenFold3(EMProtocol):
         """ Guess if a sequence is DNA, RNA or Protein """
         sequence = sequence.upper().strip()
 
-        protein_only = re.compile(r'[DEFHIKLMPQRVWY]')
+        proteinOnly = re.compile(r'[DEFHIKLMPQRVWY]')
 
-        if protein_only.search(sequence):
+        if proteinOnly.search(sequence):
             return 'protein'
 
         if 'U' in sequence:
@@ -466,7 +466,7 @@ class ProtOpenFold3(EMProtocol):
     def _writeQueryJson(self, chains):
         """All the chains as a single query, so they are folded as one complex"""
         if not chains:
-            raise Exception('No input sequence could be read')
+            raise ValueError('No input sequence could be read')
 
         query = {'chains': chains, 'use_msas': self.msa.get()}
         with open(self.getQueryFile(), 'w') as f:
