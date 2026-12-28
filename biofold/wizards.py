@@ -27,7 +27,8 @@
 import json
 import os
 
-from biofold.protocols import ProtBoltz, ProtChai, ProtIntelliFold, ProtProtenix, ProtBoltzCofolding
+from biofold.protocols import (ProtBoltz, ProtChai, ProtIntelliFold, ProtProtenix,
+                               ProtOpenFold3, ProtBoltzCofolding)
 from pwem.objects import AtomStruct, Sequence
 from pwem.wizards import SelectResidueWizard
 from pyworkflow.object import Pointer
@@ -95,6 +96,17 @@ SelectResidueWizardQT().addTarget(protocol=ProtIntelliFold,
                                           'inpChain'],
                                   outputs=['inpPositions'])
 
+SelectChainWizardQT().addTarget(protocol=ProtOpenFold3,
+                                targets=['inpChain'],
+                                inputs=[{'inputOrigin': ['inputSequence', 'inputSequenceFromSet',
+                                                         'inputAtomStruct']}],
+                                outputs=['inpChain'])
+SelectResidueWizardQT().addTarget(protocol=ProtOpenFold3,
+                                  targets=['inpPositions'],
+                                  inputs=[{'inputOrigin': ['inputSequence', 'inputSequenceFromSet', 'inputAtomStruct']},
+                                          'inpChain'],
+                                  outputs=['inpPositions'])
+
 SelectElementWizard().addTarget(protocol=ProtBoltz,
                                targets=['inputSequenceFromSet'],
                                inputs=['inputSetOfSequences'],
@@ -111,6 +123,11 @@ SelectElementWizard().addTarget(protocol=ProtIntelliFold,
                                outputs=['inputSequenceFromSet'])
 
 SelectElementWizard().addTarget(protocol=ProtProtenix,
+                               targets=['inputSequenceFromSet'],
+                               inputs=['inputSetOfSequences'],
+                               outputs=['inputSequenceFromSet'])
+
+SelectElementWizard().addTarget(protocol=ProtOpenFold3,
                                targets=['inputSequenceFromSet'],
                                inputs=['inputSetOfSequences'],
                                outputs=['inputSequenceFromSet'])
@@ -308,6 +325,16 @@ AddSequenceWizardBiofold().addTarget(protocol=ProtIntelliFold,
                                          'inpPositions'],
                                      outputs=['inputList', 'inputPointers'])
 AddSequenceWizardBiofold().addTarget(protocol=ProtProtenix,
+                                     targets=['addInput'],
+                                     inputs=[{'inputOrigin': [
+                                         'inputSequence',
+                                         'inputSequenceFromSet',
+                                         'inputAtomStruct'
+                                     ]},
+                                         'inpChain',
+                                         'inpPositions'],
+                                     outputs=['inputList', 'inputPointers'])
+AddSequenceWizardBiofold().addTarget(protocol=ProtOpenFold3,
                                      targets=['addInput'],
                                      inputs=[{'inputOrigin': [
                                          'inputSequence',

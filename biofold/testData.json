@@ -9,6 +9,7 @@
             "test_biofold.TestChai",
             "test_biofold.TestProtenix",
             "test_biofold.TestIntelliFold",
+            "test_biofold.TestOpenFold3",
             "test_biofold.TestBoltzCofolding",
             "test_biofold.TestIntelliFoldCofolding",
             "test_biofold.TestProtenixCofolding",

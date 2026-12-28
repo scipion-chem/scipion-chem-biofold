@@ -28,7 +28,7 @@ import unittest
 
 import os
 
-from biofold.protocols import (ProtChai, ProtBoltz, ProtIntelliFold, ProtProtenix,
+from biofold.protocols import (ProtChai, ProtBoltz, ProtIntelliFold, ProtProtenix, ProtOpenFold3,
                                ProtBoltzCofolding, ProtIntelliFoldCofolding,
                                ProtProtenixCofolding, ProtChaiCofolding,
                                ProtOpenFold3Cofolding)
@@ -148,6 +148,32 @@ class TestProtenix(BaseTest):
 
     def test(self):
         self._runProtenix()
+
+
+class TestOpenFold3(BaseTest):
+    @classmethod
+    def setUpClass(cls):
+        cls.ds = DataSet.getDataSet('model_building_tutorial')
+
+        setupTestProject(cls)
+
+    def _runOpenFold3(self):
+        protOpenFold3 = self.newProtocol(
+            ProtOpenFold3,
+            inputOrigin=3,
+            diffusionSamples=1,
+            msa=False,
+            file=self.ds.getFile('Sequences/1aoi_A_mutated.fasta')
+        )
+
+        self.launchProtocol(protOpenFold3)
+        best = getattr(protOpenFold3, 'outputBestAtomStruct', None)
+        self.assertIsNotNone(best)
+        all = getattr(protOpenFold3, 'outputSetOfAtomStructs', None)
+        self.assertIsNotNone(all)
+
+    def test(self):
+        self._runOpenFold3()
 
 
 class TestCofoldingBase(BaseTest):
