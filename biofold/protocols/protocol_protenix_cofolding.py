@@ -56,7 +56,7 @@ class ProtProtenixCofolding(ProtCofoldingBase):
     %s
     Reference: ByteDance, Protenix (https://github.com/bytedance/Protenix)
     """ % COFOLD_ATTRS_HELP
-    _label = 'protenix cofolding'
+    _label = 'protenix cofolding docking'
 
     BACKEND, MOL_CLASS = 'protenix', 'Protenix'
     MSA_ENV = PROTENIX_DIC

@@ -59,7 +59,7 @@ class ProtIntelliFoldCofolding(ProtCofoldingBase):
 
     Reference: IntelliGen AI, IntelliFold (https://github.com/IntelliGen-AI/IntelliFold)
     """ % COFOLD_ATTRS_HELP
-    _label = 'intellifold cofolding'
+    _label = 'intellifold cofolding docking'
 
     BACKEND, MOL_CLASS = 'intellifold', 'IntelliFold'
     MSA_ENV = INTELLIFOLD_DIC

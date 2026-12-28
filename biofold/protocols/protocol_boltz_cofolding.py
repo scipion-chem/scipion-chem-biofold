@@ -64,7 +64,7 @@ class ProtBoltzCofolding(ProtCofoldingBase):
 
     Reference: Passaro et al., bioRxiv 2025 (Boltz-2)
     """ % COFOLD_ATTRS_HELP
-    _label = 'boltz-2 cofolding'
+    _label = 'boltz-2 cofolding docking'
 
     BACKEND, MOL_CLASS = 'boltz', 'Boltz'
     MSA_ENV = BOLTZ_DIC

@@ -60,7 +60,7 @@ class ProtOpenFold3Cofolding(ProtCofoldingBase):
 
     Reference: AlQuraishi Laboratory, OpenFold3 (https://github.com/aqlaboratory/openfold3)
     """ % COFOLD_ATTRS_HELP
-    _label = 'openfold3 cofolding'
+    _label = 'openfold3 cofolding docking'
 
     BACKEND, MOL_CLASS = 'openfold3', 'OpenFold3'
     # The MSA client is a command of its own (run_openfold align-msa-server), not a python

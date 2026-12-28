@@ -57,7 +57,7 @@ class ProtChaiCofolding(ProtCofoldingBase):
     %s
     Reference: Chai Discovery, Chai-1 (https://github.com/chaidiscovery/chai-lab)
     """ % COFOLD_ATTRS_HELP
-    _label = 'chai-1 cofolding'
+    _label = 'chai-1 cofolding docking'
 
     BACKEND, MOL_CLASS = 'chai', 'Chai'
 
